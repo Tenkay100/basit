@@ -1807,32 +1807,41 @@
             };
 
             if(indexStr === "") {
-                const newDocRef = doc(collection(db, "depositors"));
-                await setDoc(newDocRef, safeObj);
-                safeObj.id = newDocRef.id;
+                safeObj.id = "local_" + Date.now();
                 depositors.push(safeObj);
-            } else {
-                const index = parseInt(indexStr);
-                const docId = depositors[index].id;
-                if (docId) {
-                    await setDoc(doc(db, "depositors", docId), safeObj);
-                    safeObj.id = docId;
-                    depositors[index] = safeObj;
-                } else {
+                try {
                     const newDocRef = doc(collection(db, "depositors"));
                     await setDoc(newDocRef, safeObj);
                     safeObj.id = newDocRef.id;
-                    depositors[index] = safeObj;
+                } catch (fbErr) {
+                    console.warn("Firebase save failed, saved locally:", fbErr);
+                }
+            } else {
+                const index = parseInt(indexStr);
+                const docId = depositors[index] ? depositors[index].id : null;
+                safeObj.id = docId || ("local_" + Date.now());
+                depositors[index] = safeObj;
+                try {
+                    if (docId && !docId.startsWith("local_") && !docId.startsWith("default_")) {
+                        await setDoc(doc(db, "depositors", docId), safeObj);
+                    } else {
+                        const newDocRef = doc(collection(db, "depositors"));
+                        await setDoc(newDocRef, safeObj);
+                        safeObj.id = newDocRef.id;
+                        depositors[index] = safeObj;
+                    }
+                } catch (fbErr) {
+                    console.warn("Firebase update failed, saved locally:", fbErr);
                 }
             }
             try {
                 localStorage.setItem('gsv_depositors', JSON.stringify(depositors));
             } catch(lsErr) {
-                console.warn("LocalStorage quota exceeded, but Firebase saved successfully.");
+                console.warn("LocalStorage quota exceeded:", lsErr);
             }
         } catch (e) {
-            console.error("Error writing to Firebase: ", e);
-            alert("Error writing to Firebase: " + e.message);
+            console.error("Error saving depositor: ", e);
+            alert("Error saving depositor: " + e.message);
         }
 
         closeDepositorModal();
