@@ -1406,7 +1406,35 @@
     ];
     const paymentHistory = [{ date: "Jan 1975 - Dec 2024 (50 years)", amount: "$150,000", status: "Paid by Estate" },{ date: "Jan 2025 - Feb 2026", amount: "$3,500", status: "Pending - Awaiting Beneficiary" }];
 
+    // Helper: Save large base64 file in 600KB chunks to Firestore 'depositor_docs'
+    async function saveDocChunksToFirebase(docGroupId, base64Data) {
+        const CHUNK_SIZE = 600000;
+        const totalChunks = Math.ceil(base64Data.length / CHUNK_SIZE);
+        for (let i = 0; i < totalChunks; i++) {
+            const chunkData = base64Data.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+            await setDoc(doc(db, "depositor_docs", `${docGroupId}_${i}`), {
+                groupId: docGroupId,
+                index: i,
+                data: chunkData
+            });
+        }
+        return totalChunks;
+    }
+
+    // Helper: Load chunked base64 file from Firestore 'depositor_docs'
+    async function loadDocChunksFromFirebase(docGroupId, chunkCount) {
+        let fullData = "";
+        for (let i = 0; i < chunkCount; i++) {
+            const snap = await getDoc(doc(db, "depositor_docs", `${docGroupId}_${i}`));
+            if (snap.exists()) {
+                fullData += snap.data().data;
+            }
+        }
+        return fullData;
+    }
+
     // Synchronize depositors from Firebase Firestore
+    let syncPromise = null;
     async function syncDepositorsFromFirebase() {
         try {
             const querySnapshot = await getDocs(collection(db, "depositors"));
@@ -1504,7 +1532,7 @@
         document.getElementById("videoLibrary").innerHTML = assignedAssets.map(v => `<div class="video-card" onclick="openVideoModal('${v.file}','${v.title}')"><div class="video-thumb"><i class="fas fa-play-circle"></i></div><div style="padding:15px;"><strong>${v.title}</strong><p style="font-size:0.7rem; margin-top:5px;">${v.desc}</p><button class="btn-outline" style="margin-top:10px;">PLAY SECURITY FOOTAGE</button></div></div>`).join('');
     }
 
-    function renderDocLibrary() {
+    async function renderDocLibrary() {
         let assigned = [];
         if (currentDepositor) {
             if (Array.isArray(currentDepositor.assignedDocs)) {
@@ -1520,11 +1548,23 @@
 
         const defaultDocs = assignedAssets.map(d => `<div class="doc-card"><div class="video-thumb" onclick="openDocumentModal('${d.file}','${d.title}')"><i class="fas fa-file-pdf"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="openDocumentModal('${d.file}','${d.title}')" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><a href="${d.file}" download="${d.file}" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; text-decoration:none; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD</a></div></div></div>`).join('');
 
-        const userUploadedDocs = (currentDepositor && currentDepositor.uploadedDocs ? currentDepositor.uploadedDocs : []).map(d => {
-            const isBase64 = d.file && d.file.startsWith("data:");
-            const viewAction = `openDocumentModal(\`${d.file.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`,\`${d.title.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)`;
+        const uploadedList = currentDepositor && currentDepositor.uploadedDocs ? currentDepositor.uploadedDocs : [];
+        for (let d of uploadedList) {
+            if (!d.file && d.docGroupId && d.chunkCount) {
+                try {
+                    d.file = await loadDocChunksFromFirebase(d.docGroupId, d.chunkCount);
+                } catch (err) {
+                    console.error("Failed to load chunked document:", err);
+                }
+            }
+        }
+
+        const userUploadedDocs = uploadedList.map(d => {
+            const safeFile = (d.file || "").replace(/`/g, '\\`').replace(/\$/g, '\\$');
+            const safeTitle = (d.title || "").replace(/`/g, '\\`').replace(/\$/g, '\\$');
+            const viewAction = `openDocumentModal(\`${safeFile}\`,\`${safeTitle}\`)`;
             
-            return `<div class="doc-card"><div class="video-thumb" onclick="${viewAction}"><i class="fas fa-file-pdf" style="color:var(--gold);"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><span style="background:rgba(212,175,55,0.2); color:var(--gold); font-size:0.6rem; padding:2px 6px; border-radius:10px; font-weight:bold; margin-bottom:5px; display:inline-block;">ASSIGNED</span><br><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="${viewAction}" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><a href="${d.file}" download="${d.fileName || d.title || 'document'}" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; text-decoration:none; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD</a></div></div></div>`;
+            return `<div class="doc-card"><div class="video-thumb" onclick="${viewAction}"><i class="fas fa-file-pdf" style="color:var(--gold);"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><span style="background:rgba(212,175,55,0.2); color:var(--gold); font-size:0.6rem; padding:2px 6px; border-radius:10px; font-weight:bold; margin-bottom:5px; display:inline-block;">ASSIGNED</span><br><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="${viewAction}" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><a href="${d.file || '#'}" download="${d.fileName || d.title || 'document'}" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; text-decoration:none; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD</a></div></div></div>`;
         }).join('');
 
         document.getElementById("docLibrary").innerHTML = defaultDocs + userUploadedDocs;
@@ -1776,6 +1816,29 @@
             uploadedDocs: tempUploadedDocs
         };
         try {
+            // Upload any large files in chunks to Firestore 'depositor_docs' so depositor doc stays small
+            const firestoreUploadedDocs = [];
+            for (let d of (newDepositorObj.uploadedDocs || [])) {
+                if (d.file && !d.docGroupId) {
+                    try {
+                        const groupId = "doc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+                        const chunkCount = await saveDocChunksToFirebase(groupId, d.file);
+                        d.docGroupId = groupId;
+                        d.chunkCount = chunkCount;
+                    } catch (chunkErr) {
+                        console.warn("Chunked upload to Firebase failed:", chunkErr);
+                    }
+                }
+                firestoreUploadedDocs.push({
+                    title: String(d.title || ""),
+                    desc: String(d.desc || ""),
+                    fileName: String(d.fileName || ""),
+                    docGroupId: d.docGroupId ? String(d.docGroupId) : "",
+                    chunkCount: d.chunkCount ? Number(d.chunkCount) : 0,
+                    file: d.docGroupId ? "" : String(d.file || "")
+                });
+            }
+
             const safeObj = {
                 name: String(newDepositorObj.name || ""),
                 email: String(newDepositorObj.email || ""),
@@ -1798,12 +1861,7 @@
                 remarks: String(newDepositorObj.remarks || ""),
                 assignedVideos: Array.isArray(newDepositorObj.assignedVideos) ? newDepositorObj.assignedVideos.map(v => Number(v)) : [],
                 assignedDocs: Array.isArray(newDepositorObj.assignedDocs) ? newDepositorObj.assignedDocs.map(v => Number(v)) : [],
-                uploadedDocs: Array.isArray(newDepositorObj.uploadedDocs) ? newDepositorObj.uploadedDocs.map(doc => ({
-                    title: String(doc.title || ""),
-                    desc: String(doc.desc || ""),
-                    file: String(doc.file || ""),
-                    fileName: String(doc.fileName || "")
-                })) : []
+                uploadedDocs: firestoreUploadedDocs
             };
 
             if(indexStr === "") {
@@ -1892,13 +1950,17 @@
     document.getElementById("showLoginBtn").onclick = () => { document.getElementById("loginOverlay").style.display = "flex"; document.getElementById("loginUser").value = ''; document.getElementById("loginPass").value = ''; document.getElementById("loginError").innerText = ''; };
     document.getElementById("closeLoginModalBtn").onclick = () => { document.getElementById("loginOverlay").style.display = "none"; };
     
-    document.getElementById("doLoginBtn").onclick = () => {
+    document.getElementById("doLoginBtn").onclick = async () => {
         let email = (document.getElementById("loginUser").value || "").trim();
         let pwd = (document.getElementById("loginPass").value || "").trim();
 
         if(!email || !pwd) {
             document.getElementById("loginError").innerText = "Please enter both Email/Username and Access Code.";
             return;
+        }
+
+        if (syncPromise) {
+            try { await syncPromise; } catch(e) {}
         }
 
         if(email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && pwd === ADMIN_PASS){
@@ -1960,7 +2022,7 @@
     document.getElementById("logoutBtnAdmin").onclick = () => { document.getElementById("adminMain").style.display="none"; document.getElementById("landingPage").style.display="block"; document.getElementById("loginOverlay").style.display="flex"; document.getElementById("loginUser").value = ''; document.getElementById("loginPass").value = ''; };
 
     // Initial database synchronization
-    syncDepositorsFromFirebase().then(() => {
+    syncPromise = syncDepositorsFromFirebase().then(() => {
         console.log("Firebase sync completed.");
     });
 </script>
