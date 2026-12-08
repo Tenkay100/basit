@@ -811,8 +811,114 @@
         }
 
         @media (max-width: 768px) {
-            .hero-content h1 { font-size: 2.5rem; }
+            .hero-content h1 { font-size: 2.2rem; }
             .contact-wrapper { grid-template-columns: 1fr; }
+            .doc-grid, .video-grid, .info-grid, .about-grid, .services-grid, .blog-grid, .stats-container {
+                grid-template-columns: 1fr !important;
+            }
+            .navbar { padding: 12px 16px; }
+            .nav-links { gap: 10px; flex-wrap: wrap; justify-content: center; }
+            .section { padding: 50px 16px; }
+            .main-content { padding: 20px 14px !important; }
+            .modal-content, .login-card { width: 94vw !important; max-width: 94vw !important; padding: 20px 16px !important; }
+            #chatSupportWidget { width: calc(100vw - 24px) !important; right: 12px !important; bottom: 80px !important; }
+        }
+
+        /* Live Chat Support Widget */
+        #chatSupportBtn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9998;
+            background: linear-gradient(135deg, #d4af37, #f5d77f);
+            color: #05070c;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s ease;
+        }
+        #chatSupportBtn:hover { transform: translateY(-2px); }
+        #chatSupportWidget {
+            position: fixed;
+            bottom: 84px;
+            right: 24px;
+            width: 340px;
+            max-height: 460px;
+            background: rgba(10, 14, 23, 0.98);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: 18px;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+        }
+        .chat-header {
+            background: rgba(212, 175, 55, 0.12);
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        .chat-messages {
+            padding: 14px;
+            height: 270px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        .chat-msg {
+            padding: 10px 12px;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        .chat-msg.bot {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-light);
+            align-self: flex-start;
+        }
+        .chat-msg.user {
+            background: rgba(212, 175, 55, 0.2);
+            color: #f5d77f;
+            align-self: flex-end;
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(0, 0, 0, 0.35);
+        }
+        .chat-input-row input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 8px 14px;
+            color: #fff;
+            font-size: 0.85rem;
+        }
+        .chat-input-row button {
+            background: var(--gold);
+            color: #05070c;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            cursor: pointer;
+            font-weight: bold;
+        }
             .section-title { font-size: 2rem; }
             .main-content { padding: 20px; }
         }
@@ -1581,7 +1687,7 @@
         }
         const assignedAssets = docAssets.filter((_, idx) => assigned.includes(idx));
 
-        const defaultDocs = assignedAssets.map(d => `<div class="doc-card"><div class="video-thumb" onclick="openDocumentModal('${d.file}','${d.title}')"><i class="fas fa-file-pdf"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="openDocumentModal('${d.file}','${d.title}')" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><a href="${d.file}" download="${d.file}" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; text-decoration:none; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD</a></div></div></div>`).join('');
+        const defaultDocs = assignedAssets.map(d => `<div class="doc-card"><div class="video-thumb" onclick="openDocumentModal('${d.file}','${d.title}')"><i class="fas fa-file-pdf"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="openDocumentModal('${d.file}','${d.title}')" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><button type="button" onclick="downloadDocumentFile('${d.file}','${d.title}')" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px; border:none; cursor:pointer;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD PDF</button></div></div></div>`).join('');
 
         const uploadedList = currentDepositor && currentDepositor.uploadedDocs ? currentDepositor.uploadedDocs : [];
         for (let d of uploadedList) {
@@ -1597,13 +1703,52 @@
         const userUploadedDocs = uploadedList.map(d => {
             const safeFile = (d.file || "").replace(/`/g, '\\`').replace(/\$/g, '\\$');
             const safeTitle = (d.title || "").replace(/`/g, '\\`').replace(/\$/g, '\\$');
+            const safeFileName = (d.fileName || d.title || "document").replace(/`/g, '\\`').replace(/\$/g, '\\$');
             const viewAction = `openDocumentModal(\`${safeFile}\`,\`${safeTitle}\`)`;
+            const dlAction = `downloadDocumentFile(\`${safeFile}\`,\`${safeFileName}\`)`;
             
-            return `<div class="doc-card"><div class="video-thumb" onclick="${viewAction}"><i class="fas fa-file-pdf" style="color:var(--gold);"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><span style="background:rgba(212,175,55,0.2); color:var(--gold); font-size:0.6rem; padding:2px 6px; border-radius:10px; font-weight:bold; margin-bottom:5px; display:inline-block;">ASSIGNED</span><br><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="${viewAction}" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><a href="${d.file || '#'}" download="${d.fileName || d.title || 'document'}" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; text-decoration:none; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD</a></div></div></div>`;
+            return `<div class="doc-card"><div class="video-thumb" onclick="${viewAction}"><i class="fas fa-file-pdf" style="color:var(--gold);"></i></div><div style="padding:15px; display:flex; flex-direction:column; height:calc(100% - 160px); justify-content:space-between;"><div><span style="background:rgba(212,175,55,0.2); color:var(--gold); font-size:0.6rem; padding:2px 6px; border-radius:10px; font-weight:bold; margin-bottom:5px; display:inline-block;">ASSIGNED</span><br><strong>${d.title}</strong><p style="font-size:0.7rem; margin-top:5px; color:var(--text-muted);">${d.desc}</p></div><div style="display:flex; gap:8px; margin-top:15px;"><button class="btn-outline" onclick="${viewAction}" style="flex:1; font-size:0.75rem; padding:8px 0;"><i class="fas fa-eye"></i> VIEW</button><button type="button" onclick="${dlAction}" class="btn-gold" style="flex:1; text-align:center; font-size:0.75rem; padding:8px 0; display:flex; align-items:center; justify-content:center; color:#05070c; font-weight:bold; border-radius:40px; border:none; cursor:pointer;"><i class="fas fa-download" style="margin-right:4px;"></i> DOWNLOAD PDF</button></div></div></div>`;
         }).join('');
 
         document.getElementById("docLibrary").innerHTML = defaultDocs + userUploadedDocs;
     }
+
+    window.downloadDocumentFile = (fileOrDataUrl, rawName) => {
+        if (!fileOrDataUrl) {
+            alert("Document file is still loading or unavailable.");
+            return;
+        }
+        let filename = (rawName || "document").replace(/[^a-zA-Z0-9_\- ]/g, "_").trim();
+        if (!filename.toLowerCase().endsWith(".pdf")) filename += ".pdf";
+
+        if (fileOrDataUrl.startsWith("data:")) {
+            try {
+                const parts = fileOrDataUrl.split(",");
+                const byteString = atob(parts[1]);
+                const ab = new ArrayBuffer(byteString.length);
+                const ia = new Uint8Array(ab);
+                for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
+                const blob = new Blob([ab], { type: "application/pdf" });
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+            } catch (e) {
+                window.open(fileOrDataUrl, "_blank");
+            }
+        } else {
+            const a = document.createElement("a");
+            a.href = fileOrDataUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    };
 
     window.openVideoModal = (file,title) => { let m=document.getElementById("videoModal"), v=document.getElementById("modalVideoPlayer"); v.src=file; v.load(); document.getElementById("modalVideoTitle").innerText=title; m.style.display="flex"; v.play().catch(e=>alert(`Video file "${file}" not found. Please ensure video1-3.mp4 are in the same directory.`)); };
     window.closeVideoModal = () => { let m=document.getElementById("videoModal"), v=document.getElementById("modalVideoPlayer"); v.pause(); v.src=""; m.style.display="none"; };
@@ -2074,6 +2219,53 @@
     syncPromise = syncDepositorsFromFirebase().then(() => {
         console.log("Firebase sync completed.");
     });
+
+    // Live Chat Support Widget Logic
+    window.toggleChatWidget = () => {
+        const w = document.getElementById("chatSupportWidget");
+        w.style.display = w.style.display === "flex" ? "none" : "flex";
+    };
+    window.sendChatMessage = () => {
+        const input = document.getElementById("chatInput");
+        const text = (input.value || "").trim();
+        if (!text) return;
+        const box = document.getElementById("chatMessages");
+        box.innerHTML += `<div class="chat-msg user">${text.replace(/</g, "&lt;")}</div>`;
+        input.value = "";
+        box.scrollTop = box.scrollHeight;
+        setTimeout(() => {
+            const lower = text.toLowerCase();
+            let reply = "Thank you for contacting Gold Shield Vault Concierge. A dedicated custody officer will follow up shortly, or you may email concierge@goldshieldvault.com.";
+            if (lower.includes("document") || lower.includes("pdf") || lower.includes("download")) {
+                reply = "You can view or download your assigned legal documents under the LEGAL DOCS tab inside your Client Portal.";
+            } else if (lower.includes("fee") || lower.includes("charge") || lower.includes("pay")) {
+                reply = "Monthly custody charges and payment history are listed under PAYMENT HISTORY in your Client Portal.";
+            } else if (lower.includes("login") || lower.includes("password") || lower.includes("access")) {
+                reply = "Click 'Client Portal' at the top right and enter your registered email and Access Code. Contact your custody director if you need a reset.";
+            }
+            box.innerHTML += `<div class="chat-msg bot">${reply}</div>`;
+            box.scrollTop = box.scrollHeight;
+        }, 500);
+    };
 </script>
+
+<!-- LIVE CHAT SUPPORT WIDGET -->
+<button id="chatSupportBtn" onclick="toggleChatWidget()"><i class="fas fa-comments"></i> Concierge Support</button>
+<div id="chatSupportWidget">
+    <div class="chat-header">
+        <div>
+            <strong style="color:var(--gold); font-size:0.95rem;"><i class="fas fa-shield-alt"></i> Vault Concierge</strong>
+            <div style="font-size:0.7rem; color:var(--text-muted);">24/7 Encrypted Support</div>
+        </div>
+        <button onclick="toggleChatWidget()" style="background:none; border:none; color:var(--text-muted); font-size:1.1rem; cursor:pointer;"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">Welcome to Gold Shield Vault. How can our custody team assist you today?</div>
+    </div>
+    <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Type your message..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+        <button onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
 </body>
 </html>
