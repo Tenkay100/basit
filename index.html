@@ -1802,13 +1802,6 @@
     };
 
     window.saveDepositorForm = async () => {
-        const saveBtn = document.querySelector('#depositorFormModal button[onclick="saveDepositorForm()"]');
-        const origBtnText = saveBtn ? saveBtn.innerHTML : "Save Depositor";
-        if (saveBtn) {
-            saveBtn.disabled = true;
-            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-        }
-        try {
         const name = document.getElementById("formName").value.trim();
         const email = document.getElementById("formEmail").value.trim();
         const pass = document.getElementById("formPass").value.trim();
@@ -1816,6 +1809,13 @@
         if(!name || !email || !pass) {
             alert("Name, Email, and Access Code are required fields.");
             return;
+        }
+
+        const saveBtn = document.querySelector('#depositorFormModal button[onclick="saveDepositorForm()"]');
+        const origBtnText = saveBtn ? saveBtn.innerHTML : "Save Depositor";
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
         }
 
         const assignedVideos = [];
