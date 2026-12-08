@@ -1802,6 +1802,13 @@
     };
 
     window.saveDepositorForm = async () => {
+        const saveBtn = document.querySelector('#depositorFormModal button[onclick="saveDepositorForm()"]');
+        const origBtnText = saveBtn ? saveBtn.innerHTML : "Save Depositor";
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+        }
+        try {
         const name = document.getElementById("formName").value.trim();
         const email = document.getElementById("formEmail").value.trim();
         const pass = document.getElementById("formPass").value.trim();
@@ -1937,6 +1944,11 @@
         } catch (e) {
             console.error("Error saving depositor: ", e);
             alert("Error saving depositor: " + e.message);
+        } finally {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = origBtnText;
+            }
         }
 
         closeDepositorModal();
